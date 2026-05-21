@@ -1,0 +1,45 @@
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+  <h1 style="margin:0;">Mening Buyurtmalarim</h1>
+  <a href="/bookings/new" class="btn btn-primary">+ Yangi Buyurtma</a>
+</div>
+
+<div class="card">
+  {{#if bookings.length}}
+  <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Xizmat</th>
+          <th>Sana</th>
+          <th>Holat</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each bookings}}
+        <tr>
+          <td>{{add @index 1}}</td>
+          <td>
+            <strong>{{this.service_id.name}}</strong>
+          </td>
+          <td>{{formatDate this.date}}</td>
+          <td>
+            <span class="badge badge-{{this.status}}">
+              {{#if (eq this.status "pending")}}⏳ Kutilmoqda{{/if}}
+              {{#if (eq this.status "confirmed")}}✅ Tasdiqlangan{{/if}}
+              {{#if (eq this.status "done")}}🏁 Bajarildi{{/if}}
+            </span>
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <div class="text-center" style="padding:48px 0;">
+    <div style="font-size:48px; margin-bottom:16px;">📋</div>
+    <p style="color:#888; margin-bottom:16px;">Hali buyurtmalar yo'q.</p>
+    <a href="/bookings/new" class="btn btn-primary">Birinchi Buyurtma Yaratish</a>
+  </div>
+  {{/if}}
+</div>

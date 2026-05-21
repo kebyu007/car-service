@@ -1,0 +1,172 @@
+<div style="max-width:520px; margin:40px auto;">
+  <h1>Yangi Buyurtma</h1>
+
+  <!-- Step 1: Xizmat tanlash -->
+  <div id="step1" class="card">
+    <div class="step-badge">1-qadam</div>
+    <h2 style="margin-bottom:16px;">Xizmat tanlang</h2>
+    <div class="form-group">
+      <label>Xizmat turi</label>
+      <select id="serviceSelect" required>
+        <option value="">-- Xizmat turini tanlang --</option>
+        {{#each services}}
+          <option value="{{this._id}}">{{this.name}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <button id="sendOtpBtn" class="btn btn-primary" style="width:100%;">
+      OTP Yuborish va Davom Etish
+    </button>
+  </div>
+
+  <!-- Step 2: OTP tasdiqlash -->
+  <div id="step2" class="card" style="display:none;">
+    <div class="step-badge step-badge-active">2-qadam</div>
+    <h2 style="margin-bottom:8px;">OTP Tasdiqlash</h2>
+    <p style="color:#666; margin-bottom:16px; font-size:14px;">
+      📧 Email manzilingizga 6 raqamli kod yuborildi. 5 daqiqa ichida kiriting.
+    </p>
+    <div class="form-group">
+      <label>OTP Kodi</label>
+      <input
+        type="text"
+        id="otpInput"
+        placeholder="123456"
+        maxlength="6"
+        inputmode="numeric"
+        pattern="[0-9]{6}"
+        style="font-size:24px; letter-spacing:8px; text-align:center;"
+      />
+    </div>
+    <div style="display:flex; gap:10px;">
+      <button id="backBtn" class="btn btn-secondary" style="flex:1;">← Orqaga</button>
+      <button id="confirmBtn" class="btn btn-success" style="flex:2;">✅ Tasdiqlash</button>
+    </div>
+    <p style="margin-top:12px; font-size:13px; color:#888; text-align:center;">
+      Kod kelmadimi?
+      <a href="#" id="resendLink">Qayta yuborish</a>
+    </p>
+  </div>
+
+  <!-- Success state -->
+  <div id="stepSuccess" style="display:none;" class="card text-center">
+    <div style="font-size:64px; margin-bottom:16px;">🎉</div>
+    <h2 style="color:#155724;">Buyurtma muvaffaqiyatli yaratildi!</h2>
+    <p style="color:#666; margin:12px 0 24px;">Tasdiq emaili yuborildi.</p>
+    <a href="/bookings" class="btn btn-primary">Buyurtmalarimni Ko'rish</a>
+  </div>
+
+  <p class="mt-16" id="backLink"><a href="/bookings">← Buyurtmalarimga qaytish</a></p>
+</div>
+
+<script>
+  var selectedServiceId = '';
+
+  // ─── 1-qadam: OTP yuborish ──────────────────────────────────────────────────
+  document.getElementById('sendOtpBtn').addEventListener('click', async function() {
+    var serviceId = document.getElementById('serviceSelect').value;
+    if (!serviceId) {
+      showToast('Iltimos, xizmat turini tanlang', 'error');
+      return;
+    }
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Yuborilmoqda...';
+
+    try {
+      var res = await fetch('/bookings/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ service_id: serviceId }),
+      });
+      var data = await res.json();
+
+      if (data.success) {
+        selectedServiceId = serviceId;
+        showToast(data.message, 'success');
+        document.getElementById('step1').style.display = 'none';
+        document.getElementById('step2').style.display = 'block';
+        document.getElementById('otpInput').focus();
+      } else {
+        showToast(data.message || 'Xatolik yuz berdi', 'error');
+      }
+    } catch {
+      showToast('Tarmoq xatosi', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'OTP Yuborish va Davom Etish';
+    }
+  });
+
+  // ─── 2-qadam: OTP tasdiqlash ─────────────────────────────────────────────────
+  document.getElementById('confirmBtn').addEventListener('click', async function() {
+    var otp = document.getElementById('otpInput').value.trim();
+    if (otp.length !== 6 || !/^\d{6}$/.test(otp)) {
+      showToast('6 raqamli OTP kod kiriting', 'error');
+      return;
+    }
+
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Tasdiqlanmoqda...';
+
+    try {
+      var res = await fetch('/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ otp: otp, service_id: selectedServiceId }),
+      });
+      var data = await res.json();
+
+      if (data.success) {
+        showToast(data.message, 'success');
+        document.getElementById('step2').style.display = 'none';
+        document.getElementById('stepSuccess').style.display = 'block';
+        document.getElementById('backLink').style.display = 'none';
+      } else {
+        showToast(data.message || 'OTP noto\'g\'ri', 'error');
+        document.getElementById('otpInput').value = '';
+        document.getElementById('otpInput').focus();
+      }
+    } catch {
+      showToast('Tarmoq xatosi', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '✅ Tasdiqlash';
+    }
+  });
+
+  // ─── Orqaga qaytish ──────────────────────────────────────────────────────────
+  document.getElementById('backBtn').addEventListener('click', function() {
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = 'block';
+    document.getElementById('otpInput').value = '';
+  });
+
+  // ─── Qayta yuborish ──────────────────────────────────────────────────────────
+  document.getElementById('resendLink').addEventListener('click', async function(e) {
+    e.preventDefault();
+    if (!selectedServiceId) return;
+
+    this.textContent = 'Yuborilmoqda...';
+    try {
+      var res = await fetch('/bookings/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ service_id: selectedServiceId }),
+      });
+      var data = await res.json();
+      showToast(data.success ? 'OTP qayta yuborildi!' : (data.message || 'Xatolik'), data.success ? 'success' : 'error');
+    } catch {
+      showToast('Tarmoq xatosi', 'error');
+    } finally {
+      this.textContent = 'Qayta yuborish';
+    }
+  });
+
+  // ─── Enter bilan tasdiqlash ──────────────────────────────────────────────────
+  document.getElementById('otpInput').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') document.getElementById('confirmBtn').click();
+  });
+</script>

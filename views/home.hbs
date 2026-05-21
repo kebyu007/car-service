@@ -1,0 +1,65 @@
+<!-- Hero Section -->
+<div class="hero-card card text-center">
+  <div style="font-size:64px; margin-bottom:16px;">🚗</div>
+  <h1 style="font-size:2.2rem; margin-bottom:12px;">Car Service</h1>
+  <p style="color:#666; margin-bottom:28px; font-size:1.1rem;">
+    Professional avtomobil ta'mirlash va texnik xizmat ko'rsatish
+  </p>
+  {{#if user}}
+    <a href="/bookings/new" class="btn btn-primary" style="margin-right:10px; padding:10px 28px;">
+      📅 Buyurtma Berish
+    </a>
+    <a href="/bookings" class="btn btn-secondary" style="padding:10px 28px;">
+      📋 Buyurtmalarim
+    </a>
+  {{else}}
+    <a href="/login" class="btn btn-primary" style="margin-right:10px; padding:10px 28px;">
+      Kirish
+    </a>
+    <a href="/register" class="btn btn-secondary" style="padding:10px 28px;">
+      Ro'yxatdan o'tish
+    </a>
+  {{/if}}
+</div>
+
+<!-- Services Section -->
+<h2 style="margin-bottom:20px;">🔧 Bizning Xizmatlar</h2>
+
+{{#if services.length}}
+<div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; margin-bottom:32px;">
+  {{#each services}}
+  <div class="card text-center service-card">
+    <div style="font-size:48px; margin-bottom:12px;">🔧</div>
+    <h3>{{this.name}}</h3>
+    {{#if ../user}}
+    <a href="/bookings/new" class="btn btn-primary" style="margin-top:12px; font-size:13px;">
+      Buyurtma berish
+    </a>
+    {{/if}}
+  </div>
+  {{/each}}
+</div>
+{{else}}
+<div class="card text-center" style="padding:40px;">
+  <p style="color:#999; font-size:1.1rem;">Hali xizmatlar qo'shilmagan.</p>
+</div>
+{{/if}}
+
+<!-- Features -->
+<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-top:32px;">
+  <div class="card text-center">
+    <div style="font-size:36px; margin-bottom:12px;">⚡</div>
+    <h3>Tez Xizmat</h3>
+    <p style="color:#666; font-size:14px;">Vaqtingizni qadrlaymiz</p>
+  </div>
+  <div class="card text-center">
+    <div style="font-size:36px; margin-bottom:12px;">🔒</div>
+    <h3>Ishonchli</h3>
+    <p style="color:#666; font-size:14px;">Professional mutaxassislar</p>
+  </div>
+  <div class="card text-center">
+    <div style="font-size:36px; margin-bottom:12px;">💰</div>
+    <h3>Qulay Narx</h3>
+    <p style="color:#666; font-size:14px;">Hamyonbop xizmatlar</p>
+  </div>
+</div>

@@ -1,0 +1,143 @@
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;">
+  <h1 style="margin:0;">Admin Dashboard</h1>
+  <span style="background:#e94560; color:#fff; padding:4px 12px; border-radius:12px; font-size:13px;">Admin</span>
+</div>
+
+<!-- Stats -->
+<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:28px;">
+  <div class="card text-center" style="border-top:4px solid #6c757d;">
+    <h2 style="font-size:2.2rem; margin:0; color:#6c757d;">{{stats.total}}</h2>
+    <p style="color:#888; margin-top:4px;">Jami</p>
+  </div>
+  <div class="card text-center" style="border-top:4px solid #ffc107;">
+    <h2 style="font-size:2.2rem; margin:0; color:#856404;">{{stats.pending}}</h2>
+    <p style="color:#888; margin-top:4px;">Kutilmoqda</p>
+  </div>
+  <div class="card text-center" style="border-top:4px solid #0d6efd;">
+    <h2 style="font-size:2.2rem; margin:0; color:#004085;">{{stats.confirmed}}</h2>
+    <p style="color:#888; margin-top:4px;">Tasdiqlangan</p>
+  </div>
+  <div class="card text-center" style="border-top:4px solid #28a745;">
+    <h2 style="font-size:2.2rem; margin:0; color:#155724;">{{stats.done}}</h2>
+    <p style="color:#888; margin-top:4px;">Bajarildi</p>
+  </div>
+</div>
+
+<!-- Bookings Table -->
+<div class="card">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+    <h2 style="margin:0;">Barcha Buyurtmalar</h2>
+    <input
+      type="text"
+      id="searchInput"
+      placeholder="🔍 Qidirish..."
+      style="padding:8px 14px; border:1px solid #ddd; border-radius:6px; font-size:14px; width:220px;"
+    />
+  </div>
+
+  {{#if bookings.length}}
+  <div style="overflow-x:auto;">
+    <table id="bookingsTable">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Foydalanuvchi</th>
+          <th>Xizmat</th>
+          <th>Sana</th>
+          <th>Holat</th>
+          <th>Amal</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each bookings}}
+        <tr data-id="{{this._id}}">
+          <td>{{add @index 1}}</td>
+          <td>
+            <strong>{{this.user_id.name}}</strong>
+            <br/><small style="color:#888;">{{this.user_id.email}}</small>
+          </td>
+          <td>{{this.service_id.name}}</td>
+          <td>{{formatDate this.date}}</td>
+          <td>
+            <span class="badge badge-{{this.status}} status-badge" id="badge-{{this._id}}">
+              {{this.status}}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <select
+                class="status-select"
+                data-id="{{this._id}}"
+                style="padding:5px 8px; border-radius:5px; border:1px solid #ddd; font-size:13px; cursor:pointer;"
+              >
+                <option value="pending" {{#if (eq this.status "pending")}}selected{{/if}}>⏳ Kutilmoqda</option>
+                <option value="confirmed" {{#if (eq this.status "confirmed")}}selected{{/if}}>✅ Tasdiqlangan</option>
+                <option value="done" {{#if (eq this.status "done")}}selected{{/if}}>🏁 Bajarildi</option>
+              </select>
+              <button
+                class="btn btn-secondary update-btn"
+                data-id="{{this._id}}"
+                style="padding:5px 12px; font-size:13px; white-space:nowrap;"
+              >
+                Yangilash
+              </button>
+            </div>
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="text-center" style="color:#888; padding:40px 0;">Hech qanday buyurtma yo'q.</p>
+  {{/if}}
+</div>
+
+<script>
+  // ─── Holat yangilash ─────────────────────────────────────────────────────────
+  document.querySelectorAll('.update-btn').forEach(function(btn) {
+    btn.addEventListener('click', async function() {
+      var id = this.dataset.id;
+      var select = document.querySelector('.status-select[data-id="' + id + '"]');
+      var status = select.value;
+      var originalText = this.textContent;
+
+      this.disabled = true;
+      this.textContent = '...';
+
+      try {
+        var res = await fetch('/admin/bookings/' + id + '/status', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ status: status }),
+        });
+        var data = await res.json();
+
+        if (data.success) {
+          showToast(data.message, 'success');
+
+          // Badge ni yangilash
+          var badge = document.getElementById('badge-' + id);
+          badge.className = 'badge badge-' + status + ' status-badge';
+          var labels = { pending: '⏳ pending', confirmed: '✅ confirmed', done: '🏁 done' };
+          badge.textContent = labels[status] || status;
+        } else {
+          showToast(data.message || 'Xatolik yuz berdi', 'error');
+        }
+      } catch {
+        showToast('Tarmoq xatosi', 'error');
+      } finally {
+        this.disabled = false;
+        this.textContent = originalText;
+      }
+    });
+  });
+
+  // ─── Jadval qidirish ─────────────────────────────────────────────────────────
+  document.getElementById('searchInput').addEventListener('input', function() {
+    var q = this.value.toLowerCase();
+    document.querySelectorAll('#bookingsTable tbody tr').forEach(function(row) {
+      row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+    });
+  });
+</script>
