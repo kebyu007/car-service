@@ -45,13 +45,22 @@ export class AuthService {
     const accessToken = await this.generateAccessToken(tokenPayload);
     const refreshToken = await this.generateRefreshToken(tokenPayload);
 
+    const isProduction = this.configService.get('NODE_ENV') === 'production';
     res.cookie('accessToken', accessToken, {
       signed: true,
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'lax',
       expires: new Date(
         Date.now() + (this.configService.get<number>('ACC_T_EX') || 600) * 1000,
       ),
     });
-    res.cookie('refreshToken', refreshToken, { signed: true });
+    res.cookie('refreshToken', refreshToken, {
+      signed: true,
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'lax',
+    });
 
     return res.json({ success: true, redirect: '/' });
   }
@@ -80,13 +89,22 @@ export class AuthService {
     const accessToken = await this.generateAccessToken(tokenPayload);
     const refreshToken = await this.generateRefreshToken(tokenPayload);
 
+    const isProduction = this.configService.get('NODE_ENV') === 'production';
     res.cookie('accessToken', accessToken, {
       signed: true,
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'lax',
       expires: new Date(
         Date.now() + (this.configService.get<number>('ACC_T_EX') || 600) * 1000,
       ),
     });
-    res.cookie('refreshToken', refreshToken, { signed: true });
+    res.cookie('refreshToken', refreshToken, {
+      signed: true,
+      httpOnly: true,
+      secure: isProduction,
+      sameSite: 'lax',
+    });
 
     return res.json({ success: true, redirect: '/' });
   }

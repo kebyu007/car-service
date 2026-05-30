@@ -1,10 +1,13 @@
-<div style="max-width:520px; margin:40px auto;">
-  <h1>Yangi Buyurtma</h1>
+<div style="max-width:540px; margin:40px auto;">
+  <div class="page-header" style="margin-bottom:28px;">
+    <h1 class="page-title">📅 Yangi Buyurtma</h1>
+  </div>
 
   <!-- Step 1: Xizmat tanlash -->
-  <div id="step1" class="card">
+  <div id="step1" class="card" style="animation: scaleIn .35s ease both;">
     <div class="step-badge">1-qadam</div>
-    <h2 style="margin-bottom:16px;">Xizmat tanlang</h2>
+    <h2 style="margin-bottom:4px; font-size:1.2rem; font-weight:800;">Xizmat tanlang</h2>
+    <p style="color:var(--text-muted); font-size:.85rem; margin-bottom:20px;">Kerakli xizmat turini tanlang, OTP kodi emailingizga yuboriladi.</p>
     <div class="form-group">
       <label>Xizmat turi</label>
       <select id="serviceSelect" required>
@@ -14,46 +17,48 @@
         {{/each}}
       </select>
     </div>
-    <button id="sendOtpBtn" class="btn btn-primary" style="width:100%;">
-      OTP Yuborish va Davom Etish
+    <button id="sendOtpBtn" class="btn btn-primary" style="width:100%; justify-content:center; padding:13px;">
+      📧 OTP Yuborish va Davom Etish
     </button>
   </div>
 
   <!-- Step 2: OTP tasdiqlash -->
   <div id="step2" class="card" style="display:none;">
     <div class="step-badge step-badge-active">2-qadam</div>
-    <h2 style="margin-bottom:8px;">OTP Tasdiqlash</h2>
-    <p style="color:#666; margin-bottom:16px; font-size:14px;">
-      📧 Email manzilingizga 6 raqamli kod yuborildi. 5 daqiqa ichida kiriting.
+    <h2 style="margin-bottom:6px; font-size:1.2rem; font-weight:800;">OTP Tasdiqlash</h2>
+    <p style="color:var(--text-muted); margin-bottom:24px; font-size:.88rem; line-height:1.6;">
+      📧 Email manzilingizga 6 raqamli kod yuborildi.<br>
+      <span style="color:var(--danger); font-weight:600;">5 daqiqa</span> ichida kiriting.
     </p>
     <div class="form-group">
-      <label>OTP Kodi</label>
+      <label style="text-align:center; display:block;">OTP Kodi</label>
       <input
         type="text"
         id="otpInput"
-        placeholder="123456"
+        placeholder="000000"
         maxlength="6"
         inputmode="numeric"
         pattern="[0-9]{6}"
-        style="font-size:24px; letter-spacing:8px; text-align:center;"
       />
     </div>
-    <div style="display:flex; gap:10px;">
-      <button id="backBtn" class="btn btn-secondary" style="flex:1;">← Orqaga</button>
-      <button id="confirmBtn" class="btn btn-success" style="flex:2;">✅ Tasdiqlash</button>
+    <div style="display:flex; gap:10px; margin-top:8px;">
+      <button id="backBtn" class="btn btn-secondary" style="flex:1; justify-content:center;">← Orqaga</button>
+      <button id="confirmBtn" class="btn btn-success" style="flex:2; justify-content:center;">✅ Tasdiqlash</button>
     </div>
-    <p style="margin-top:12px; font-size:13px; color:#888; text-align:center;">
+    <p style="margin-top:16px; font-size:.82rem; color:var(--text-muted); text-align:center;">
       Kod kelmadimi?
-      <a href="#" id="resendLink">Qayta yuborish</a>
+      <a href="#" id="resendLink" style="font-weight:700;">Qayta yuborish</a>
     </p>
   </div>
 
   <!-- Success state -->
-  <div id="stepSuccess" style="display:none;" class="card text-center">
-    <div style="font-size:64px; margin-bottom:16px;">🎉</div>
-    <h2 style="color:#155724;">Buyurtma muvaffaqiyatli yaratildi!</h2>
-    <p style="color:#666; margin:12px 0 24px;">Tasdiq emaili yuborildi.</p>
-    <a href="/bookings" class="btn btn-primary">Buyurtmalarimni Ko'rish</a>
+  <div id="stepSuccess" style="display:none;" class="card text-center" style="animation: scaleIn .4s ease both;">
+    <div style="font-size:72px; margin-bottom:16px; animation: float 3s ease infinite;">🎉</div>
+    <h2 style="color:#065f46; font-size:1.4rem; margin-bottom:8px;">Buyurtma muvaffaqiyatli yaratildi!</h2>
+    <p style="color:var(--text-muted); margin:12px 0 28px; line-height:1.6;">
+      Tasdiq emaili yuborildi. Buyurtmangiz tez orada ko'rib chiqiladi.
+    </p>
+    <a href="/bookings" class="btn btn-primary" style="justify-content:center;">📋 Buyurtmalarimni Ko'rish</a>
   </div>
 
   <p class="mt-16" id="backLink"><a href="/bookings">← Buyurtmalarimga qaytish</a></p>
@@ -62,16 +67,18 @@
 <script>
   var selectedServiceId = '';
 
-  // ─── 1-qadam: OTP yuborish ──────────────────────────────────────────────────
+  // ─── 1-qadam: OTP yuborish ────────────────────────────────────────────────
   document.getElementById('sendOtpBtn').addEventListener('click', async function() {
     var serviceId = document.getElementById('serviceSelect').value;
     if (!serviceId) {
       showToast('Iltimos, xizmat turini tanlang', 'error');
+      document.getElementById('serviceSelect').focus();
       return;
     }
 
     var btn = this;
     btn.disabled = true;
+    btn.classList.add('btn-loading');
     btn.textContent = 'Yuborilmoqda...';
 
     try {
@@ -85,9 +92,13 @@
       if (data.success) {
         selectedServiceId = serviceId;
         showToast(data.message, 'success');
-        document.getElementById('step1').style.display = 'none';
-        document.getElementById('step2').style.display = 'block';
-        document.getElementById('otpInput').focus();
+        var s1 = document.getElementById('step1');
+        var s2 = document.getElementById('step2');
+        s1.style.animation = 'none';
+        s1.style.display = 'none';
+        s2.style.display = 'block';
+        s2.style.animation = 'scaleIn .35s ease both';
+        setTimeout(function() { document.getElementById('otpInput').focus(); }, 100);
       } else {
         showToast(data.message || 'Xatolik yuz berdi', 'error');
       }
@@ -95,20 +106,23 @@
       showToast('Tarmoq xatosi', 'error');
     } finally {
       btn.disabled = false;
-      btn.textContent = 'OTP Yuborish va Davom Etish';
+      btn.classList.remove('btn-loading');
+      btn.textContent = '📧 OTP Yuborish va Davom Etish';
     }
   });
 
-  // ─── 2-qadam: OTP tasdiqlash ─────────────────────────────────────────────────
+  // ─── 2-qadam: OTP tasdiqlash ──────────────────────────────────────────────
   document.getElementById('confirmBtn').addEventListener('click', async function() {
     var otp = document.getElementById('otpInput').value.trim();
     if (otp.length !== 6 || !/^\d{6}$/.test(otp)) {
       showToast('6 raqamli OTP kod kiriting', 'error');
+      document.getElementById('otpInput').focus();
       return;
     }
 
     var btn = this;
     btn.disabled = true;
+    btn.classList.add('btn-loading');
     btn.textContent = 'Tasdiqlanmoqda...';
 
     try {
@@ -122,33 +136,42 @@
       if (data.success) {
         showToast(data.message, 'success');
         document.getElementById('step2').style.display = 'none';
-        document.getElementById('stepSuccess').style.display = 'block';
+        var ss = document.getElementById('stepSuccess');
+        ss.style.display = 'block';
+        ss.style.animation = 'scaleIn .4s cubic-bezier(.34,1.56,.64,1) both';
         document.getElementById('backLink').style.display = 'none';
       } else {
         showToast(data.message || 'OTP noto\'g\'ri', 'error');
-        document.getElementById('otpInput').value = '';
-        document.getElementById('otpInput').focus();
+        var inp = document.getElementById('otpInput');
+        inp.value = '';
+        inp.style.border = '2px solid var(--danger)';
+        inp.focus();
+        setTimeout(function() { inp.style.border = ''; }, 1500);
       }
     } catch {
       showToast('Tarmoq xatosi', 'error');
     } finally {
       btn.disabled = false;
+      btn.classList.remove('btn-loading');
       btn.textContent = '✅ Tasdiqlash';
     }
   });
 
-  // ─── Orqaga qaytish ──────────────────────────────────────────────────────────
+  // ─── Orqaga ───────────────────────────────────────────────────────────────
   document.getElementById('backBtn').addEventListener('click', function() {
     document.getElementById('step2').style.display = 'none';
-    document.getElementById('step1').style.display = 'block';
+    var s1 = document.getElementById('step1');
+    s1.style.display = 'block';
+    s1.style.animation = 'scaleIn .3s ease both';
     document.getElementById('otpInput').value = '';
   });
 
-  // ─── Qayta yuborish ──────────────────────────────────────────────────────────
+  // ─── Qayta yuborish ───────────────────────────────────────────────────────
   document.getElementById('resendLink').addEventListener('click', async function(e) {
     e.preventDefault();
     if (!selectedServiceId) return;
 
+    this.style.opacity = '.5';
     this.textContent = 'Yuborilmoqda...';
     try {
       var res = await fetch('/bookings/request-otp', {
@@ -161,12 +184,21 @@
     } catch {
       showToast('Tarmoq xatosi', 'error');
     } finally {
+      this.style.opacity = '';
       this.textContent = 'Qayta yuborish';
     }
   });
 
-  // ─── Enter bilan tasdiqlash ──────────────────────────────────────────────────
+  // ─── Enter bilan tasdiqlash ───────────────────────────────────────────────
   document.getElementById('otpInput').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') document.getElementById('confirmBtn').click();
+  });
+
+  // auto-advance when 6 digits entered
+  document.getElementById('otpInput').addEventListener('input', function() {
+    this.value = this.value.replace(/\D/g, '').slice(0, 6);
+    if (this.value.length === 6) {
+      document.getElementById('confirmBtn').focus();
+    }
   });
 </script>

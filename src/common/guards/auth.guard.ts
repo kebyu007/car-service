@@ -25,7 +25,6 @@ export class AuthGuard implements CanActivate {
       protectedKey,
       context.getHandler(),
     );
-    if (!isProtected) return true;
 
     const http = context.switchToHttp();
     const req = http.getRequest<Request & { user: any }>();
@@ -34,13 +33,53 @@ export class AuthGuard implements CanActivate {
     const accessToken = req.signedCookies?.['accessToken'];
     const refreshToken = req.signedCookies?.['refreshToken'];
 
+    // Non-protected routes: try to set user silently (for header/nav)
+    if (!isProtected) {
+      if (accessToken) {
+        try {
+          req.user = await this.verifyAccessToken(accessToken);
+        } catch {
+          if (refreshToken) {
+            try {
+              req.user = await this.handleRefresh(refreshToken, res);
+            } catch {
+              // ignore
+            }
+          }
+        }
+      } else if (refreshToken) {
+        try {
+          req.user = await this.handleRefresh(refreshToken, res);
+        } catch {
+          // ignore
+        }
+      }
+      return true;
+    }
+
+    const isApiRequest =
+      req.path.startsWith('/api/') ||
+      req.headers['accept']?.includes('application/json');
+
+    const redirectToLogin = () => {
+      if (isApiRequest) {
+        throw new UnauthorizedException('No tokens provided. Please log in.');
+      }
+      res.redirect('/login');
+      return false;
+    };
+
     if (!accessToken && !refreshToken) {
-      throw new UnauthorizedException('No tokens provided. Please log in.');
+      return redirectToLogin() as boolean;
     }
 
     if (!accessToken && refreshToken) {
-      req.user = await this.handleRefresh(refreshToken, res);
-      return true;
+      try {
+        req.user = await this.handleRefresh(refreshToken, res);
+        return true;
+      } catch {
+        return redirectToLogin() as boolean;
+      }
     }
 
     try {
@@ -48,11 +87,13 @@ export class AuthGuard implements CanActivate {
     } catch (error) {
       if (error instanceof TokenExpiredError) {
         if (!refreshToken) {
-          throw new UnauthorizedException(
-            'Session expired. Please log in again.',
-          );
+          return redirectToLogin() as boolean;
         }
-        req.user = await this.handleRefresh(refreshToken, res);
+        try {
+          req.user = await this.handleRefresh(refreshToken, res);
+        } catch {
+          return redirectToLogin() as boolean;
+        }
       } else {
         throw error;
       }
@@ -80,17 +121,19 @@ export class AuthGuard implements CanActivate {
   ): Promise<any> {
     try {
       const payload = await this.jwtService.verifyAsync(refreshToken, {
-        secret: this.configService.getOrThrow<string>('REF_T_SC'),
+        secret: this.configService.getOrThrow<string>('jwt.refresh_key'),
       });
 
       const newAccessToken = await this.generateAccessToken({
-        id: payload.sub,
+        id: payload.id,
         role: payload.role,
       });
 
       res.cookie('accessToken', newAccessToken, {
         signed: true,
+        httpOnly: true,
         secure: this.configService.get('NODE_ENV') === 'production',
+        sameSite: 'lax',
       });
 
       return payload;

@@ -16,7 +16,7 @@ export class User {
   @Prop({ type: SchemaTypes.String })
   password: string;
 
-  @Prop({ type: SchemaTypes.Number, allowNull: true })
+  @Prop({ type: SchemaTypes.String, default: null })
   profile?: string;
 
   @Prop({ type: SchemaTypes.String, enum: UserRoles, default: UserRoles.user })

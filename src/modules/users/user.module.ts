@@ -10,5 +10,6 @@ import { User, UserSchema } from './models/user.model';
   ],
   controllers: [UserController],
   providers: [UsersService],
+  exports: [UsersService],
 })
 export class UsersModule {}

@@ -17,62 +17,38 @@ export class UsersService implements OnModuleInit {
 
   async getAll() {
     const users = await this.model.find().select('-password');
+    return { success: true, data: users };
+  }
 
-    return {
-      success: true,
-      data: users,
-    };
+  async getById(id: string) {
+    const user = await this.model.findById(id).select('-password');
+    if (!user) throw new NotFoundException('user not found');
+    return user;
   }
 
   async updateProfile(id: string, image: Express.Multer.File) {
     const existing = await this.model.findById(id);
+    if (!existing) throw new NotFoundException('user not found');
 
-    if (!existing) {
-      throw new NotFoundException('user not found');
-    }
+    const ext = image.mimetype?.split('/').at(-1) as string;
+    const filename = `${id}.${ext}`;
 
-    fs.writeFile(
-      path.join(
-        UPLOAD_DIR,
-        `${id.toString()}.${image.mimetype?.split('/').at(-1) as string}`,
-      ),
-      image.buffer,
-    );
+    await fs.writeFile(path.join(UPLOAD_DIR, filename), image.buffer);
+    await this.model.updateOne({ _id: id }, { profile: filename });
 
-    await this.model.updateOne(
-      { id: id },
-      {
-        profile: `${id.toString()}.${image.mimetype?.split('/').at(-1) as string}`,
-      },
-    );
-
-    return {
-      success: true,
-    };
+    return { success: true, profile: filename };
   }
 
-  async delete(id: string) {
-    const existing = await this.model.findById({ id }).exec();
-
-    if (!existing) {
-      throw new NotFoundException('user not found');
-    }
+  async deleteProfile(id: string) {
+    const existing = await this.model.findById(id);
+    if (!existing) throw new NotFoundException('user not found');
 
     if (existing.profile) {
-      const absolutePath = path.join(
-        process.cwd(),
-        'uploads',
-        'user-profile',
-        existing.profile,
-      );
-
-      await fs.unlink(absolutePath);
+      const absolutePath = path.join(UPLOAD_DIR, existing.profile);
+      await fs.unlink(absolutePath).catch(() => {});
     }
 
-    await this.model.deleteOne({ id }).exec();
-
-    return {
-      success: true,
-    };
+    await this.model.updateOne({ _id: id }, { profile: null });
+    return { success: true };
   }
 }

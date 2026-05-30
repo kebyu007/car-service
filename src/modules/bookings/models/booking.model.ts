@@ -20,7 +20,7 @@ export class Booking {
   @Prop({ type: Types.ObjectId, ref: CarService.name, required: true })
   service_id: Types.ObjectId;
 
-  @Prop({ type: Date, required: true, default: Date.now() })
+  @Prop({ type: Date, required: true, default: Date.now })
   date: Date;
 
   @Prop({

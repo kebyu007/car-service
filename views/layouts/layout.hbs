@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{title}} | Car Service</title>
   <link rel="stylesheet" href="/css/styles.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 </head>
 <body>
   {{> header}}
 
-  <!-- Toast Container -->
   <div id="toast-container" aria-live="polite"></div>
 
   <div class="container">
@@ -17,75 +18,72 @@
   </div>
 
   <script>
-    // ─── Toast System ───────────────────────────────────────────────────────────
+    // ─── Toast ───────────────────────────────────────────────────────────────
     window.showToast = function(message, type) {
       type = type || 'success';
       var container = document.getElementById('toast-container');
       var toast = document.createElement('div');
       toast.className = 'toast toast-' + type;
-
-      var icon = type === 'success' ? '✅' : type === 'error' ? '❌' : 'ℹ️';
+      var icons = { success: '✅', error: '❌', info: 'ℹ️' };
       toast.innerHTML =
-        '<span class="toast-icon">' + icon + '</span>' +
+        '<span class="toast-icon">' + (icons[type] || 'ℹ️') + '</span>' +
         '<span class="toast-msg">' + message + '</span>' +
         '<button class="toast-close" onclick="this.parentElement.remove()">×</button>';
-
       container.appendChild(toast);
       requestAnimationFrame(function() {
         requestAnimationFrame(function() { toast.classList.add('show'); });
       });
-
       setTimeout(function() {
         toast.classList.add('hide');
-        setTimeout(function() { if (toast.parentElement) toast.remove(); }, 400);
-      }, 4000);
+        setTimeout(function() { if (toast.parentElement) toast.remove(); }, 350);
+      }, 4200);
     };
 
-    // ─── Universal fetch form helper ────────────────────────────────────────────
+    // ─── Generic form submit helper ──────────────────────────────────────────
     window.submitForm = async function(form, options) {
       options = options || {};
       var btn = form.querySelector('[type=submit]');
       var originalText = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = 'Yuklanmoqda...'; }
-
+      if (btn) {
+        btn.disabled = true;
+        btn.classList.add('btn-loading');
+        btn.textContent = 'Yuklanmoqda...';
+      }
       try {
-        var body;
-        var headers = {};
-
-        if (options.json) {
+        var body, headers = {};
+        if (options.formData) {
+          body = options.formData;
+        } else if (options.json) {
           body = JSON.stringify(options.json);
           headers['Content-Type'] = 'application/json';
         } else {
           body = new URLSearchParams(new FormData(form));
           headers['Content-Type'] = 'application/x-www-form-urlencoded';
         }
-
         var res = await fetch(form.action || options.url, {
           method: options.method || form.method || 'POST',
           headers: headers,
           body: body,
         });
-
         var data = await res.json();
-
         if (res.ok && data.success) {
-          if (options.onSuccess) {
-            options.onSuccess(data);
-          } else if (data.redirect) {
+          if (options.onSuccess) { options.onSuccess(data); }
+          else if (data.redirect) {
             showToast(data.message || 'Muvaffaqiyatli!', 'success');
-            setTimeout(function() { window.location.href = data.redirect; }, 800);
-          } else {
-            showToast(data.message || 'Muvaffaqiyatli!', 'success');
-          }
+            setTimeout(function() { window.location.href = data.redirect; }, 900);
+          } else { showToast(data.message || 'Muvaffaqiyatli!', 'success'); }
         } else {
-          var msg = data.message || (data.error) || 'Xatolik yuz berdi';
-          showToast(msg, 'error');
+          showToast(data.message || 'Xatolik yuz berdi', 'error');
           if (options.onError) options.onError(data);
         }
       } catch (err) {
         showToast('Tarmoq xatosi. Qayta urinib ko\'ring.', 'error');
       } finally {
-        if (btn) { btn.disabled = false; btn.textContent = originalText; }
+        if (btn) {
+          btn.disabled = false;
+          btn.classList.remove('btn-loading');
+          btn.textContent = originalText;
+        }
       }
     };
   </script>

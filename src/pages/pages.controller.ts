@@ -15,6 +15,7 @@ import { CarService } from '../modules/car-services/models/car-srv.model';
 import { User } from '../modules/users/models/user.model';
 import { BookingService } from '../modules/bookings/booking.service';
 import { EmailService } from '../modules/email/email.service';
+import { UsersService } from '../modules/users/user.service';
 import { Protected } from '@/common/decorators/protected.decorator';
 import { Roles } from '@/common/decorators/roles.decorator';
 import { UserRoles } from '@/core/constants/constants';
@@ -33,34 +34,31 @@ export class PagesController {
     @InjectModel(User.name) private readonly userModel: Model<User>,
     private readonly bookingService: BookingService,
     private readonly emailService: EmailService,
+    private readonly usersService: UsersService,
   ) {}
 
   // ─── Auth Pages ─────────────────────────────────────────────────────────────
 
   @Protected(false)
-  @Roles([UserRoles.viewer])
   @Get('/')
-  async homePage(@Res() res: Response) {
+  async homePage(@Req() req: Request & { user: any }, @Res() res: Response) {
     const services = await this.carSrvModel.find().lean();
-    return res.render('home', { title: 'Car Service', services });
+    return res.render('home', { title: 'Car Service', services, user: req.user || null });
   }
 
   @Protected(false)
-  @Roles([UserRoles.viewer])
   @Get('register')
   registerPage(@Res() res: Response) {
     return res.render('register', { title: 'Register' });
   }
 
   @Protected(false)
-  @Roles([UserRoles.viewer])
   @Get('login')
   loginPage(@Res() res: Response) {
     return res.render('login', { title: 'Login' });
   }
 
   @Protected(false)
-  @Roles([UserRoles.viewer])
   @Get('auth/sign-out')
   signOut(@Res() res: Response) {
     res.clearCookie('accessToken');
@@ -100,6 +98,21 @@ export class PagesController {
       title: 'New Booking',
       services,
       user: req.user,
+    });
+  }
+
+  @Protected(true)
+  @Roles([UserRoles.user, UserRoles.admin])
+  @Get('profile')
+  async profilePage(
+    @Req() req: Request & { user: any },
+    @Res() res: Response,
+  ) {
+    const user = await this.userModel.findById(req.user.id).select('-password').lean();
+    return res.render('profile', {
+      title: 'Profil',
+      user: req.user,
+      profile: user,
     });
   }
 

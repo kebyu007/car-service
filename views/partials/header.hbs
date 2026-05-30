@@ -2,16 +2,17 @@
   <a href="/" class="nav-brand">🚗 CarService</a>
   <div class="nav-links">
     {{#if user}}
-      <span class="nav-user">Salom, <strong>{{user.name}}</strong></span>
-      {{#if isAdmin}}
-        <a href="/admin" class="{{#if isAdmin}}nav-active{{/if}}">📊 Dashboard</a>
+      {{#if (eq user.role "admin")}}
+        <a href="/admin" class="btn btn-admin">📊 Admin Panel</a>
       {{/if}}
-      <a href="/bookings">📋 Buyurtmalarim</a>
-      <a href="/bookings/new">+ Yangi</a>
+      <a href="/bookings">📋 Buyurtmalar</a>
+      <a href="/profile" class="btn-profile btn">
+        👤 {{user.name}}
+      </a>
       <a href="/auth/sign-out" class="nav-logout">Chiqish</a>
     {{else}}
       <a href="/login">Kirish</a>
-      <a href="/register" class="btn btn-primary" style="padding:6px 16px; margin-left:8px;">Ro'yxatdan o'tish</a>
+      <a href="/register" class="btn btn-primary">Ro'yxatdan o'tish</a>
     {{/if}}
   </div>
 </nav>

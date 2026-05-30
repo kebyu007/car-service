@@ -6,6 +6,7 @@ import { CarService, CarSrvSchema } from '../modules/car-services/models/car-srv
 import { User, UserSchema } from '../modules/users/models/user.model';
 import { BookingModule } from '../modules/bookings/booking.module';
 import { EmailModule } from '../modules/email/email.module';
+import { UsersModule } from '../modules/users/user.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { EmailModule } from '../modules/email/email.module';
     ]),
     BookingModule,
     EmailModule,
+    UsersModule,
   ],
   controllers: [PagesController],
 })

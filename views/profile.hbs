@@ -1,0 +1,146 @@
+<div class="page-header">
+  <h1 class="page-title">👤 Mening Profilim</h1>
+  <a href="/bookings" class="btn btn-secondary">📋 Buyurtmalarim</a>
+</div>
+
+<div class="profile-layout">
+  <!-- Avatar Card -->
+  <div class="card">
+    <div class="avatar-wrap">
+      {{#if profile.profile}}
+        <img id="avatar-img" class="avatar" src="/uploads/user-profile/{{profile.profile}}" alt="Profil rasmi" />
+      {{else}}
+        <div class="avatar-placeholder" id="avatar-placeholder">👤</div>
+        <img id="avatar-img" class="avatar" src="" alt="Profil rasmi" style="display:none;" />
+      {{/if}}
+
+      <label class="upload-label" for="file-input">
+        📷 Rasm yuklash
+      </label>
+      <input type="file" id="file-input" accept="image/jpeg,image/png,image/gif,image/webp" />
+
+      {{#if profile.profile}}
+        <button class="btn btn-danger btn-sm" id="delete-btn">🗑 Rasmni o'chirish</button>
+      {{else}}
+        <button class="btn btn-danger btn-sm" id="delete-btn" style="display:none;">🗑 Rasmni o'chirish</button>
+      {{/if}}
+
+      <p style="font-size:.75rem; color:var(--text-muted); text-align:center; line-height:1.5;">
+        Max: 5MB<br>JPG, PNG, GIF, WEBP
+      </p>
+    </div>
+  </div>
+
+  <!-- Info Card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Shaxsiy ma'lumotlar</span>
+      <span class="badge badge-{{profile.role}}">{{profile.role}}</span>
+    </div>
+    <div class="profile-info">
+      <div class="info-row">
+        <span class="info-key">Ism</span>
+        <span class="info-val">{{profile.name}}</span>
+      </div>
+      <div class="info-row">
+        <span class="info-key">Email</span>
+        <span class="info-val">{{profile.email}}</span>
+      </div>
+      {{#if profile.age}}
+      <div class="info-row">
+        <span class="info-key">Yosh</span>
+        <span class="info-val">{{profile.age}} yosh</span>
+      </div>
+      {{/if}}
+      <div class="info-row">
+        <span class="info-key">Rol</span>
+        <span class="info-val" style="text-transform:capitalize;">{{profile.role}}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  var userId = '{{profile._id}}';
+  var fileInput = document.getElementById('file-input');
+  var avatarImg = document.getElementById('avatar-img');
+  var placeholder = document.getElementById('avatar-placeholder');
+  var deleteBtn = document.getElementById('delete-btn');
+
+  fileInput.addEventListener('change', async function() {
+    var file = this.files[0];
+    if (!file) return;
+
+    // Client-side size check
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Fayl hajmi 5MB dan oshmasligi kerak', 'error');
+      this.value = '';
+      return;
+    }
+
+    var formData = new FormData();
+    formData.append('image', file);
+
+    // Optimistic preview
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      avatarImg.src = e.target.result;
+      avatarImg.style.display = '';
+      if (placeholder) placeholder.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+
+    try {
+      var res = await fetch('/api/users/' + userId + '/profile-image', {
+        method: 'PATCH',
+        body: formData,
+      });
+      var data = await res.json();
+      if (res.ok && data.success) {
+        var url = '/uploads/user-profile/' + data.profile + '?t=' + Date.now();
+        avatarImg.src = url;
+        avatarImg.style.display = '';
+        if (placeholder) placeholder.style.display = 'none';
+        deleteBtn.style.display = '';
+        showToast('Rasm muvaffaqiyatli yuklandi!', 'success');
+      } else {
+        showToast(data.message || 'Xatolik yuz berdi', 'error');
+        // revert preview
+        avatarImg.src = '';
+        avatarImg.style.display = 'none';
+        if (placeholder) placeholder.style.display = '';
+      }
+    } catch (e) {
+      showToast('Tarmoq xatosi', 'error');
+    }
+    this.value = '';
+  });
+
+  deleteBtn.addEventListener('click', async function() {
+    if (!confirm('Rasmni o\'chirishni tasdiqlaysizmi?')) return;
+
+    this.disabled = true;
+    this.classList.add('btn-loading');
+    this.textContent = '...';
+
+    try {
+      var res = await fetch('/api/users/' + userId + '/profile-image', { method: 'DELETE' });
+      var data = await res.json();
+      if (res.ok && data.success) {
+        avatarImg.src = '';
+        avatarImg.style.display = 'none';
+        if (placeholder) placeholder.style.display = '';
+        deleteBtn.style.display = 'none';
+        showToast('Rasm o\'chirildi', 'success');
+      } else {
+        showToast(data.message || 'Xatolik', 'error');
+      }
+    } catch (e) {
+      showToast('Tarmoq xatosi', 'error');
+    } finally {
+      this.disabled = false;
+      this.classList.remove('btn-loading');
+      this.textContent = '🗑 Rasmni o\'chirish';
+    }
+  });
+</script>

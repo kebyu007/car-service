@@ -29,14 +29,14 @@ export class CarSrvService {
     return { success: true };
   }
 
-  async update(name: string) {
-    const existing = await this.model.findOne({ name });
+  async update(id: string, name: string) {
+    const existing = await this.model.findById(id);
 
     if (!existing) {
       throw new NotFoundException('Service not found');
     }
 
-    await this.model.updateOne({ name }, { name });
+    await this.model.updateOne({ _id: id }, { name });
     return { success: true };
   }
 

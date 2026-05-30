@@ -1,28 +1,34 @@
-<div style="max-width:420px; margin:60px auto;">
-  <div class="card">
-    <h2 class="text-center" style="margin-bottom:24px;">Ro'yxatdan o'tish</h2>
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-logo">🚗</div>
+    <h2 class="auth-title">Hisob yaratish</h2>
+    <p class="auth-subtitle">Ro'yxatdan o'ting va xizmatlardan foydalaning</p>
 
     <form id="registerForm" action="/auth/sign-up" method="POST">
       <div class="form-group">
         <label>To'liq ism</label>
-        <input type="text" name="name" placeholder="John Doe" required minlength="3" />
+        <input type="text" name="name" placeholder="Mirzo Toshmatov" required minlength="3" autocomplete="name" />
       </div>
       <div class="form-group">
-        <label>Yosh (ixtiyoriy)</label>
-        <input type="number" name="age" placeholder="25" min="12" />
+        <label>Yosh <span style="color:var(--text-muted); font-weight:400; text-transform:none;">(ixtiyoriy)</span></label>
+        <input type="number" name="age" placeholder="25" min="12" max="100" />
       </div>
       <div class="form-group">
         <label>Email</label>
-        <input type="email" name="email" placeholder="john@example.com" required />
+        <input type="email" name="email" placeholder="john@example.com" required autocomplete="email" />
       </div>
       <div class="form-group">
         <label>Parol</label>
-        <input type="password" name="password" placeholder="Min 6 ta belgi, 1 katta harf, 1 raqam, 1 belgi" required />
+        <input type="password" name="password" placeholder="Kamida 6 ta: katta harf, raqam, belgi" required autocomplete="new-password" />
       </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;">Ro'yxatdan o'tish</button>
+      <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center; padding:13px; font-size:.95rem;">
+        Ro'yxatdan o'tish →
+      </button>
     </form>
 
-    <p class="text-center mt-16">Hisobingiz bormi? <a href="/login">Kirish</a></p>
+    <p class="auth-footer">
+      Hisobingiz bormi? <a href="/login" style="font-weight:700;">Kirish</a>
+    </p>
   </div>
 </div>
 
